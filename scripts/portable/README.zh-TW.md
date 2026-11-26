@@ -6,7 +6,7 @@
 
 首次啟動建立獨立 data 與 workspace。設定繁體中文，選擇工作區並建立對話；模型只使用核准端點與測試資料。請分別驗證多輪／取消、重啟保存、工具讀寫、Office／PDF、作業系統相容性與核准的網路監控。
 
-固定政策停用五個已知 Harness 內建收集／額外模型欄位模組，但不控制第三方外掛與正常推論服務的資料處理。Portable 不保證完全無痕，系統與工具可能留下暫存。
+固定政策停用十二個已知 Harness 內建收集、遙測、請求擴充、通知與 DeepSeek 雲端搜尋／擷取模組，從推論來源端移除 `x-deepseek-harness-user-id`／`x-deepseek-harness-session-id` 標頭且不主動建立 `.anonymous-user-id`（保留壓縮標記 `x-deepseek-harness-compact`），並於啟動時掛載輕量 `fetch` 兜底守衛（阻擋遙測／Harness 服務域名並剝除追蹤標頭與擴充欄位），但不控制第三方外掛與正常推論服務的資料處理。Portable 不保證完全無痕，系統與工具可能留下暫存。
 
 ZIP.sha256 驗證整包；SHA256SUMS.csv 記錄包內其他檔案的相對路徑與雜湊。此包不帶既有個人資料；啟動後 data 可能含憑證與聊天，workspace 可能含工作文件，不可把已使用目錄整包重新分享。保留 app 內授權與第三方聲明。
 
@@ -37,7 +37,7 @@ portable-backups 含 API Key、授權資料、聊天及可能的私人文件；�
 
 ## 外接搜尋與網頁擷取（MCP）
 
-內建的 `web_search` 與 `web_fetch` 沿用上游預設：搜尋預設走 DeepSeek Search API，需要金鑰與外連；擷取為本機直接連線，不限制目標位址，可連到本機與內網。這是使用者的維運決定，沒有經過公司 IT 核准。若要改用自己架設的 SearXNG 或網頁擷取服務，可用 MCP 外接，不需要修改程式。
+內建的 DeepSeek 雲端搜尋與擷取模組（`web-search-deepseek` 與 `web-deepseek-api`）已由固定政策停用，不會往 DeepSeek 雲端送出搜尋詞或原始提問；本機網頁擷取（`web-fetch-http`）與 Browser Use 仍可使用，本機擷取為直接連線，不限制目標位址，可連到本機與內網。若需要網頁搜尋，可用 Browser Use 或在有架設的環境以 MCP 外接自己的 SearXNG 服務，不需要修改程式。
 
 做法：在 DSH 的 MCP 伺服器設定中新增一個伺服器，或在使用者 profile 的 `cordis.patch.yml` 的 `@deepseek-ai/dsh-mcp-manager` 列（id 為 `mcp`）的 `servers` 加入一項。`servers` 以伺服器名稱為鍵，名稱限 `[A-Za-z0-9_-]{1,32}` 且不可重複，工具會以 `mcp__<名稱>__<工具>` 出現。
 

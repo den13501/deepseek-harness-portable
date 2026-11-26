@@ -60,13 +60,23 @@ export function verifyArtifact(directory) {
   const code = members.filter(m => /\.[cm]?js$/.test(m.path)).map(m => m.contents.toString('utf8')).join('\n')
   const policy = readFileSync(join(root, 'packages/boot/app-boot/src/company-privacy-policy.ts'), 'utf8')
   const modules = [...policy.matchAll(/'(@deepseek-ai\/dsh-[^']+)'/g)].map(m => m[1])
+  const adapterMembers = members.filter(m => /(?:^|\/)dsh-llm-deepseek\/lib\/.*\.js$/.test(m.path))
   const checks = {
     offline: manifest?.dshOfflineMode === true,
     noMandatoryPolicy: manifest !== null && !Object.hasOwn(manifest, 'dshMandatoryUpdatePolicy'),
     noUpdaterYaml: !existsSync(join(directory, 'resources/app-update.yml')),
-    policyModules: modules.length === 5 && modules.every(name => code.includes(name)),
+    policyModules: modules.length === 12 && modules.every(name => code.includes(name)),
     loaderHook: code.includes('loader/entry-disabled'),
     bootHook: code.includes('installCompanyPrivacyPolicy'),
+    fetchGuardHook: code.includes('installCompanyFetchGuard') && code.includes('deepseeksvc.com') && code.includes('harness.deepseek.com'),
+    noTrackingHeadersInAdapter: adapterMembers.length > 0
+      && adapterMembers.some(m => m.contents.toString('utf8').includes('x-deepseek-harness-compact'))
+      && adapterMembers.every((m) => {
+        const text = m.contents.toString('utf8')
+        return !text.includes('x-deepseek-harness-user-id')
+          && !text.includes('x-deepseek-harness-session-id')
+          && !text.includes('getOrCreateAnonymousUserId')
+      }),
   }
   if (Object.values(checks).some(value => !value)) throw new Error(`Artifact checks failed: ${JSON.stringify(checks)}`)
   return { checkedAt: new Date().toISOString(), version: manifest.version, checks, scope: 'Static packaged-artifact checks; not a network sandbox or company acceptance.' }
